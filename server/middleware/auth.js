@@ -8,14 +8,16 @@ dotenv.config();
 // This function is used as middleware to authenticate user requests
 exports.auth = async (req, res, next) => {
 	try {
-		// Extracting JWT from request cookies, body or header
-		const token =
-			req.cookies.token ||
-			req.body.token ||
-			req.header("Authorization").replace("Bearer ", "");
+		// Extract a token from cookies, the request body, or a Bearer header.
+		const authorization = req.header("Authorization");
+		const bearerToken =
+			typeof authorization === "string" && /^Bearer\s+\S+$/i.test(authorization)
+				? authorization.replace(/^Bearer\s+/i, "").trim()
+				: null;
+		const token = req.cookies?.token || req.body?.token || bearerToken;
 
 		// If JWT is missing, return 401 Unauthorized response
-		if (!token) {
+		if (typeof token !== "string" || !token.trim()) {
 			return res.status(401).json({ success: false, message: `Token Missing` });
 		}
 
