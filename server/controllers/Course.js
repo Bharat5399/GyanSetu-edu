@@ -136,7 +136,10 @@ exports.editCourse = async (req, res) => {
   try {
     const { courseId } = req.body
     const updates = req.body
-    const course = await Course.findById(courseId)
+    const course = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+    })
 
     if (!course) {
       return res.status(404).json({ error: "Course not found" })
@@ -447,6 +450,17 @@ exports.deleteCourse = async (req, res) => {
     // Find the course
     const course = await Course.findById(courseId)
     if (!course) {
+      return res.status(404).json({ message: "Course not found" })
+    }
+
+    // Admins can manage any course; instructors can only manage their own.
+    const requestingUser = await User.findById(req.user.id).select(
+      "accountType"
+    )
+    if (
+      requestingUser?.accountType !== "Admin" &&
+      String(course.instructor) !== String(req.user.id)
+    ) {
       return res.status(404).json({ message: "Course not found" })
     }
 

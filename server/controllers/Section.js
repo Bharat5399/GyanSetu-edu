@@ -15,6 +15,16 @@ exports.createSection = async (req, res) => {
       })
     }
 
+    const ownedCourse = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+    })
+    if (!ownedCourse) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Course not found" })
+    }
+
     // Create a new section with the given name
     const newSection = await Section.create({ sectionName })
 
@@ -56,6 +66,17 @@ exports.createSection = async (req, res) => {
 exports.updateSection = async (req, res) => {
   try {
     const { sectionName, sectionId, courseId } = req.body
+    const ownedCourse = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+      courseContent: sectionId,
+    })
+    if (!ownedCourse) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Section not found" })
+    }
+
     const section = await Section.findByIdAndUpdate(
       sectionId,
       { sectionName },
@@ -89,6 +110,17 @@ exports.updateSection = async (req, res) => {
 exports.deleteSection = async (req, res) => {
   try {
     const { sectionId, courseId } = req.body
+    const ownedCourse = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+      courseContent: sectionId,
+    })
+    if (!ownedCourse) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Section not found" })
+    }
+
     await Course.findByIdAndUpdate(courseId, {
       $pull: {
         courseContent: sectionId,

@@ -1,6 +1,7 @@
 // Import necessary modules
 const Section = require("../models/Section")
 const SubSection = require("../models/Subsection")
+const Course = require("../models/Course")
 const { uploadImageToCloudinary } = require("../utils/imageUploader")
 
 // Create a new sub-section for a given section
@@ -16,6 +17,18 @@ exports.createSubSection = async (req, res) => {
         .status(404)
         .json({ success: false, message: "All Fields are Required" })
     }
+
+    const ownedCourse = await Course.findOne({
+      instructor: req.user.id,
+      courseContent: sectionId,
+    })
+    const sectionExists = await Section.exists({ _id: sectionId })
+    if (!ownedCourse || !sectionExists) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Section not found" })
+    }
+
     console.log(video)
 
     // Upload the video file to Cloudinary
@@ -55,6 +68,20 @@ exports.createSubSection = async (req, res) => {
 exports.updateSubSection = async (req, res) => {
   try {
     const { sectionId, subSectionId, title, description } = req.body
+    const ownedCourse = await Course.findOne({
+      instructor: req.user.id,
+      courseContent: sectionId,
+    })
+    const ownedSection = await Section.findOne({
+      _id: sectionId,
+      subSection: subSectionId,
+    })
+    if (!ownedCourse || !ownedSection) {
+      return res
+        .status(404)
+        .json({ success: false, message: "SubSection not found" })
+    }
+
     const subSection = await SubSection.findById(subSectionId)
 
     if (!subSection) {
@@ -107,6 +134,20 @@ exports.updateSubSection = async (req, res) => {
 exports.deleteSubSection = async (req, res) => {
   try {
     const { subSectionId, sectionId } = req.body
+    const ownedCourse = await Course.findOne({
+      instructor: req.user.id,
+      courseContent: sectionId,
+    })
+    const ownedSection = await Section.findOne({
+      _id: sectionId,
+      subSection: subSectionId,
+    })
+    if (!ownedCourse || !ownedSection) {
+      return res
+        .status(404)
+        .json({ success: false, message: "SubSection not found" })
+    }
+
     await Section.findByIdAndUpdate(
       { _id: sectionId },
       {
