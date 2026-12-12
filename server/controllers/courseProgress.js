@@ -8,11 +8,37 @@ exports.updateCourseProgress = async (req, res) => {
   const { courseId, subsectionId } = req.body
   const userId = req.user.id
 
+  if (!courseId || !subsectionId) {
+    return res.status(400).json({
+      success: false,
+      message: "Course ID and subsection ID are required",
+    })
+  }
+
   try {
-    // Check if the subsection is valid
+    // Only enrolled students can update progress for this course.
+    const course = await Course.findOne(
+      { _id: courseId, studentsEnroled: userId },
+      { courseContent: 1 }
+    )
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Enrolled course not found",
+      })
+    }
+
+    // Ensure the requested lesson is part of one of this course's sections.
+    const section = await Section.findOne({
+      _id: { $in: course.courseContent },
+      subSection: subsectionId,
+    })
     const subsection = await SubSection.findById(subsectionId)
-    if (!subsection) {
-      return res.status(404).json({ error: "Invalid subsection" })
+    if (!section || !subsection) {
+      return res.status(404).json({
+        success: false,
+        message: "Subsection does not belong to this course",
+      })
     }
 
     // Find the course progress document for the user and course
@@ -29,8 +55,14 @@ exports.updateCourseProgress = async (req, res) => {
       })
     } else {
       // If course progress exists, check if the subsection is already completed
-      if (courseProgress.completedVideos.includes(subsectionId)) {
-        return res.status(400).json({ error: "Subsection already completed" })
+      if (
+        courseProgress.completedVideos.some(
+          (completedId) => String(completedId) === String(subsectionId)
+        )
+      ) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Subsection already completed" })
       }
 
       // Push the subsection into the completedVideos array
