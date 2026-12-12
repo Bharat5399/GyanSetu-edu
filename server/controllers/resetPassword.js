@@ -14,15 +14,18 @@ exports.resetPasswordToken = async (req, res) => {
     }
     const token = crypto.randomBytes(20).toString("hex")
 
-    const updatedDetails = await User.findOneAndUpdate(
+    await User.findOneAndUpdate(
       { email: email },
       {
-        token: token,
-        resetPasswordExpires: Date.now() + 3600000,
+        $set: {
+          resetPasswordToken: token,
+          resetPasswordExpires: Date.now() + 3600000,
+        },
+        // Invalidate reset tokens created before resetPasswordToken was added.
+        $unset: { token: "" },
       },
       { new: true }
     )
-    console.log("DETAILS", updatedDetails)
 
     // const url = `http://localhost:3000/update-password/${token}`
     const url = `https://gyansetu-edtech-project.vercel.app/update-password/${token}`
@@ -57,7 +60,9 @@ exports.resetPassword = async (req, res) => {
         message: "Password and Confirm Password Does not Match",
       })
     }
-    const userDetails = await User.findOne({ token: token })
+    const userDetails = await User.findOne({
+      $or: [{ resetPasswordToken: token }, { token }],
+    })
     if (!userDetails) {
       return res.json({
         success: false,
@@ -71,11 +76,32 @@ exports.resetPassword = async (req, res) => {
       })
     }
     const encryptedPassword = await bcrypt.hash(password, 10)
-    await User.findOneAndUpdate(
-      { token: token },
-      { password: encryptedPassword },
+    const tokenField =
+      userDetails.resetPasswordToken === token
+        ? "resetPasswordToken"
+        : "token"
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: userDetails._id,
+        [tokenField]: token,
+        resetPasswordExpires: { $gt: Date.now() },
+      },
+      {
+        $set: { password: encryptedPassword },
+        $unset: {
+          resetPasswordToken: "",
+          resetPasswordExpires: "",
+          token: "",
+        },
+      },
       { new: true }
     )
+    if (!updatedUser) {
+      return res.status(403).json({
+        success: false,
+        message: "Token is Invalid or Expired",
+      })
+    }
     res.json({
       success: true,
       message: `Password Reset Successful`,
