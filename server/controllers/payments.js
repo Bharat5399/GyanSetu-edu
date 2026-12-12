@@ -52,12 +52,19 @@ exports.capturePayment = async (req, res) => {
 
   // ── NEW: Free course — enroll directly, skip Razorpay entirely ──
   if (total_amount === 0) {
-    await enrollStudents(courses, userId, res)
-    return res.status(200).json({
-      success: true,
-      free: true,
-      message: "Enrolled successfully for free",
-    })
+    try {
+      await enrollStudents(courses, userId)
+      return res.status(200).json({
+        success: true,
+        free: true,
+        message: "Enrolled successfully for free",
+      })
+    } catch (error) {
+      console.error("Free course enrollment failed:", error)
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not enroll in free course." })
+    }
   }
   // ──────────────────────────────────────────────────────────────
 
@@ -99,26 +106,79 @@ exports.verifyPayment = async (req, res) => {
   if (
     !razorpay_order_id ||
     !razorpay_payment_id ||
-    !razorpay_signature ||
-    !courses ||
+    typeof razorpay_signature !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(razorpay_signature) ||
+    !Array.isArray(courses) ||
+    courses.length === 0 ||
+    courses.some((courseId) => typeof courseId !== "string") ||
+    new Set(courses).size !== courses.length ||
     !userId
   ) {
     return res.status(200).json({ success: false, message: "Payment Failed" })
   }
 
-  let body = razorpay_order_id + "|" + razorpay_payment_id
+  const body = razorpay_order_id + "|" + razorpay_payment_id
 
   const expectedSignature = crypto
     .createHmac("sha256", process.env.RAZORPAY_SECRET)
     .update(body.toString())
     .digest("hex")
 
-  if (expectedSignature === razorpay_signature) {
-    await enrollStudents(courses, userId, res)
-    return res.status(200).json({ success: true, message: "Payment Verified" })
+  const signaturesMatch =
+    expectedSignature.length === razorpay_signature.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(expectedSignature),
+      Buffer.from(razorpay_signature)
+    )
+
+  if (!signaturesMatch) {
+    return res.status(200).json({ success: false, message: "Payment Failed" })
   }
 
-  return res.status(200).json({ success: false, message: "Payment Failed" })
+  try {
+    // The signature validates the order/payment pair. Verify the server-created
+    // order notes as well so a valid payment cannot enroll another user's courses.
+    const order = await instance.orders.fetch(razorpay_order_id)
+    const orderedCourses = order.notes?.courses?.split(",") ?? []
+    const requestedCourses = courses.map(String)
+
+    if (
+      order.notes?.userId !== String(userId) ||
+      JSON.stringify([...orderedCourses].sort()) !==
+        JSON.stringify([...requestedCourses].sort()) ||
+      order.status !== "paid" ||
+      order.amount_paid !== order.amount
+    ) {
+      return res.status(200).json({ success: false, message: "Payment Failed" })
+    }
+
+    const matchedCourses = await Course.find({
+      _id: { $in: requestedCourses },
+    }).select("_id studentsEnroled")
+    if (matchedCourses.length !== requestedCourses.length) {
+      return res.status(400).json({ success: false, message: "Course not found" })
+    }
+
+    if (
+      matchedCourses.some((course) =>
+        course.studentsEnroled.some(
+          (studentId) => String(studentId) === String(userId)
+        )
+      )
+    ) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Student is already Enrolled" })
+    }
+
+    await enrollStudents(courses, userId)
+    return res.status(200).json({ success: true, message: "Payment Verified" })
+  } catch (error) {
+    console.error("Payment verification failed:", error)
+    return res
+      .status(500)
+      .json({ success: false, message: "Payment verification failed" })
+  }
 }
 
 // Send Payment Success Email
@@ -155,11 +215,9 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
 }
 
 // enroll the student in the courses
-const enrollStudents = async (courses, userId, res) => {
+const enrollStudents = async (courses, userId) => {
   if (!courses || !userId) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Please Provide Course ID and User ID" })
+    throw new Error("Please provide course IDs and user ID")
   }
 
   for (const courseId of courses) {
@@ -172,9 +230,7 @@ const enrollStudents = async (courses, userId, res) => {
       )
 
       if (!enrolledCourse) {
-        return res
-          .status(500)
-          .json({ success: false, error: "Course not found" })
+        throw new Error("Course not found")
       }
       console.log("Updated course: ", enrolledCourse)
       // Record the sale for analytics. Kept in its own try/catch so a
@@ -207,20 +263,23 @@ const enrollStudents = async (courses, userId, res) => {
       )
 
       console.log("Enrolled student: ", enrolledStudent)
-      // Send an email notification to the enrolled student
-      const emailResponse = await mailSender(
-        enrolledStudent.email,
-        `Successfully Enrolled into ${enrolledCourse.courseName}`,
-        courseEnrollmentEmail(
-          enrolledCourse.courseName,
-          `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
+      // Email is a notification; its failure must not undo a successful enrollment.
+      try {
+        const emailResponse = await mailSender(
+          enrolledStudent.email,
+          `Successfully Enrolled into ${enrolledCourse.courseName}`,
+          courseEnrollmentEmail(
+            enrolledCourse.courseName,
+            `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
+          )
         )
-      )
-
-      console.log("Email sent successfully: ", emailResponse.response)
+        console.log("Email sent successfully: ", emailResponse.response)
+      } catch (emailError) {
+        console.log("Could not send enrollment email: ", emailError.message)
+      }
     } catch (error) {
       console.log(error)
-      return res.status(400).json({ success: false, error: error.message })
+      throw error
     }
   }
 }
