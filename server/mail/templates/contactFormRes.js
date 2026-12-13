@@ -1,3 +1,11 @@
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+
 exports.contactUsEmail = (
   email,
   firstname,
@@ -6,6 +14,12 @@ exports.contactUsEmail = (
   phoneNo,
   countrycode
 ) => {
+  email = escapeHtml(email)
+  firstname = escapeHtml(firstname)
+  lastname = escapeHtml(lastname)
+  message = escapeHtml(message)
+  phoneNo = escapeHtml(phoneNo)
+  countrycode = escapeHtml(countrycode)
   return `<!DOCTYPE html>
   <html>
   
