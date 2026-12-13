@@ -4,9 +4,11 @@
 
 # GyanSetu
 
-**A full-stack MERN learning platform where instructors publish video courses and students buy, watch and track them.**
+**A full-stack course marketplace: instructors publish video courses, students pay with Razorpay and learn with tracked progress, admins moderate.**
 
-[**Live demo → gyansetu-edu.vercel.app**](https://gyansetu-edu.vercel.app)
+React · Redux Toolkit · Express · MongoDB · Razorpay · Cloudinary · Brevo
+
+[![Live demo](https://img.shields.io/badge/Live_demo-gyansetu--edu.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://gyansetu-edu.vercel.app)
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-1.9-764ABC?logo=redux&logoColor=white)
@@ -30,6 +32,8 @@
 - [Architecture](#architecture)
 - [Key flows](#key-flows)
 - [Data model](#data-model)
+- [Key engineering decisions](#key-engineering-decisions)
+- [Challenges and what I learned](#challenges-and-what-i-learned)
 - [Screenshots](#screenshots)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
@@ -41,13 +45,13 @@
 
 ## Overview
 
-GyanSetu ("bridge of knowledge") is an online course marketplace with three roles:
+GyanSetu ("bridge of knowledge") is a production-deployed course marketplace built around three roles, each with its own dashboard and API permissions:
 
 - **Students** browse the catalog, buy courses with Razorpay (or enroll instantly in free ones), watch lessons and track their progress.
 - **Instructors** build courses section by section, upload videos to Cloudinary and follow their earnings on a dashboard.
 - **Admins** see every user and course on the platform and can take a course down.
 
-The React frontend is deployed on **Vercel** and talks to an **Express + MongoDB** REST API hosted on **Render**. Email (OTP, receipts, password reset) goes through the **Brevo** API.
+The React SPA is served from **Vercel** and calls a stateless **Express** REST API on **Render**, backed by **MongoDB Atlas**. Media lives on **Cloudinary**, payments run through **Razorpay**, and all transactional email (OTP, receipts, password reset) goes through the **Brevo** HTTP API.
 
 ## Features
 
@@ -262,6 +266,48 @@ erDiagram
         date createdAt "TTL 5 min"
     }
 ```
+
+## Key engineering decisions
+
+**1. The server is the source of truth for payments.**
+The client never tells the API what was bought or how much was paid. `capturePayment` computes the total from course prices in MongoDB and creates a Razorpay order whose `notes` carry the buyer's user id and course ids. `verifyPayment` then:
+1. checks the Razorpay HMAC-SHA256 signature with `crypto.timingSafeEqual`, so the comparison doesn't leak timing;
+2. fetches the order back from Razorpay and requires the same user, the same course set, `status: "paid"` and `amount_paid === amount`.
+
+A valid signature alone isn't enough, because a signature for one order could otherwise be replayed against a different cart or another user's account.
+
+**2. Enrollment is a single MongoDB transaction.**
+Enrolling touches four collections: `Course.studentsEnroled`, `User.courses`, `CourseProgress` and `Order`. They are written inside `session.withTransaction`, with a conditional update (`studentsEnroled: { $ne: userId }`) so a retry or a double click cannot enroll twice. Emails are sent only after the commit. The trade-off is that the database must be a replica set (Atlas is), which is documented in setup.
+
+**3. Free courses skip the payment provider entirely.**
+When the server-computed total is ₹0, `capturePayment` enrolls directly through the same transactional path and returns `free: true`. No zero-value Razorpay orders, and one enrollment code path for both cases.
+
+**4. Roles are read from the database on every request.**
+The JWT only proves identity. The `isStudent` / `isInstructor` / `isAdmin` guards load the user and check `accountType`, so a role change or account removal takes effect immediately instead of waiting for a 24-hour token to expire. Cost: one indexed lookup per protected request, which is acceptable at this scale.
+
+**5. Ownership is checked at the resource, not only at the role.**
+Being an instructor is not enough to edit a course. Course, section and lesson handlers verify that the course belongs to `req.user.id`, and `editCourse` applies an allow-list of fields so a request can't rewrite `instructor`, `studentsEnroled` or ratings. Admins get a separate, explicit delete path.
+
+**6. OTP signup with a short-lived, server-only code.**
+OTPs live in a collection with a 5-minute TTL index, so MongoDB expires them without a cron job. A pre-save hook emails the code; the API response never contains it. Signup accepts only `Student` or `Instructor`, so no one can self-register as admin.
+
+**7. Paid content is separated from the public course page.**
+`getCourseDetails` (public) returns the syllabus and lesson titles only. Video URLs come from `getFullCourseDetails`, which requires an enrolled student or the owning instructor.
+
+**8. Email over HTTPS instead of SMTP.**
+SMTP delivery from the hosted API was unreliable (the history shows a port-465 attempt and a short-lived Resend switch). Sending through Brevo's HTTPS API removed the dependency on outbound SMTP ports and made failures visible as HTTP status codes.
+
+**9. Simple, explicit rate limiting.**
+A small in-memory fixed-window limiter protects login, signup, OTP, password reset, payments and contact. It needs no extra infrastructure; the known limit is that counters reset on restart and aren't shared across instances. A Redis store is on the roadmap.
+
+## Challenges and what I learned
+
+- **Trust boundaries.** The original code trusted the client in several places: the role sent at signup, the course list sent to payment verification, and the instructor on edit routes. Fixing these taught me to ask "who controls this value?" for every field a handler reads.
+- **Data leaks through `populate`.** Course APIs populated the full instructor document, which exposed password hashes and reset tokens. I now select explicit public fields on every populate and strip `password` from auth responses.
+- **Consistency across collections.** Enrollment used to be several independent writes, so a failure halfway left a student charged but not enrolled, or enrolled twice. Moving it into a transaction with an idempotent update solved both.
+- **Payment integrity.** Signature checks prove that Razorpay signed something, not what the user should get. Binding the order to the user and the courses, then re-fetching it server-side, closed that gap.
+- **Production-only bugs.** Several issues never appeared on localhost: SMTP blocked on the host, Cloudinary's dynamic-folder mode, CORS on the real domain, CRA only exposing `REACT_APP_` variables, and reset links pointing at the wrong domain until `FRONTEND_URL` was added.
+- **Mobile is a real target.** The hamburger menu didn't work and thumbnails cropped badly on phones; fixing them made me test every page at phone width.
 
 ## Screenshots
 
