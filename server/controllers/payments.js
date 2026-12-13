@@ -220,66 +220,82 @@ const enrollStudents = async (courses, userId) => {
     throw new Error("Please provide course IDs and user ID")
   }
 
-  for (const courseId of courses) {
-    try {
-      // Find the course and enroll the student in it
-      const enrolledCourse = await Course.findOneAndUpdate(
-        { _id: courseId },
-        { $push: { studentsEnroled: userId } },
-        { new: true }
-      )
+  const session = await mongoose.startSession()
+  const enrollments = []
+  try {
+    await session.withTransaction(async () => {
+      // withTransaction may retry the callback, so only keep notification data
+      // from the successful attempt.
+      enrollments.length = 0
 
-      if (!enrolledCourse) {
-        throw new Error("Course not found")
-      }
-      console.log("Updated course: ", enrolledCourse)
-      // Record the sale for analytics. Kept in its own try/catch so a
-      // failure here can never block the enrollment itself.
-      try {
-        await Order.create({
-          student: userId,
-          course: enrolledCourse._id,
-          instructor: enrolledCourse.instructor,
-          amount: enrolledCourse.price || 0,
-        })
-      } catch (orderError) {
-        console.log("Could not record order: ", orderError.message)
-      }
-      const courseProgress = await CourseProgress.create({
-        courseID: courseId,
-        userId: userId,
-        completedVideos: [],
-      })
-      // Find the student and add the course to their list of enrolled courses
-      const enrolledStudent = await User.findByIdAndUpdate(
-        userId,
-        {
-          $push: {
-            courses: courseId,
-            courseProgress: courseProgress._id,
-          },
-        },
-        { new: true }
-      )
-
-      console.log("Enrolled student: ", enrolledStudent)
-      // Email is a notification; its failure must not undo a successful enrollment.
-      try {
-        const emailResponse = await mailSender(
-          enrolledStudent.email,
-          `Successfully Enrolled into ${enrolledCourse.courseName}`,
-          courseEnrollmentEmail(
-            enrolledCourse.courseName,
-            `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
-          )
+      for (const courseId of courses) {
+        const enrolledCourse = await Course.findOneAndUpdate(
+          { _id: courseId, studentsEnroled: { $ne: userId } },
+          { $addToSet: { studentsEnroled: userId } },
+          { new: true, session }
         )
-        console.log("Email sent successfully: ", emailResponse.response)
-      } catch (emailError) {
-        console.log("Could not send enrollment email: ", emailError.message)
+
+        if (!enrolledCourse) {
+          throw new Error("Course not found or student already enrolled")
+        }
+
+        const courseProgress = new CourseProgress({
+          courseID: courseId,
+          userId,
+          completedVideos: [],
+        })
+        await courseProgress.save({ session })
+
+        const enrolledStudent = await User.findByIdAndUpdate(
+          userId,
+          {
+            $addToSet: {
+              courses: courseId,
+              courseProgress: courseProgress._id,
+            },
+          },
+          { new: true, session }
+        )
+        if (!enrolledStudent) {
+          throw new Error("Student not found")
+        }
+
+        await Order.create(
+          [
+            {
+              student: userId,
+              course: enrolledCourse._id,
+              instructor: enrolledCourse.instructor,
+              amount: enrolledCourse.price || 0,
+            },
+          ],
+          { session }
+        )
+
+        enrollments.push({ enrolledCourse, enrolledStudent })
       }
-    } catch (error) {
-      console.log(error)
-      throw error
+    })
+  } catch (error) {
+    console.error("Enrollment transaction failed:", error)
+    throw error
+  } finally {
+    await session.endSession()
+  }
+
+  // Email is a notification; send it only after the database transaction commits.
+  for (const { enrolledCourse, enrolledStudent } of enrollments) {
+    try {
+      const emailResponse = await mailSender(
+        enrolledStudent.email,
+        `Successfully Enrolled into ${enrolledCourse.courseName}`,
+        courseEnrollmentEmail(
+          enrolledCourse.courseName,
+          `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
+        )
+      )
+      console.log("Email sent successfully: ", emailResponse.response)
+    } catch (emailError) {
+      console.log("Could not send enrollment email: ", emailError.message)
     }
   }
 }
