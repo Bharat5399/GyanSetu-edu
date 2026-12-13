@@ -51,7 +51,9 @@ exports.createCourse = async (req, res) => {
       !courseName ||
       !courseDescription ||
       !whatYouWillLearn ||
-      !price ||
+      price === undefined ||
+      price === "" ||
+      !(Number(price) >= 0) ||
       !tag.length ||
       !thumbnail ||
       !category ||
@@ -328,12 +330,12 @@ exports.getCourseDetails = async (req, res) => {
       })
     }
 
-    // if (courseDetails.status === "Draft") {
-    //   return res.status(403).json({
-    //     success: false,
-    //     message: `Accessing a draft course is forbidden`,
-    //   });
-    // }
+    if (courseDetails.status === "Draft") {
+      return res.status(403).json({
+        success: false,
+        message: "This course is not published yet",
+      })
+    }
 
     let totalDurationInSeconds = 0
     courseDetails.courseContent.forEach((content) => {

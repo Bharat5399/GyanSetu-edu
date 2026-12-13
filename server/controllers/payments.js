@@ -38,7 +38,7 @@ exports.capturePayment = async (req, res) => {
       course = await Course.findById(course_id)
 
       // If the course is not found, return an error
-      if (!course) {
+      if (!course || course.status !== "Published") {
         return res
           .status(200)
           .json({ success: false, message: "Could not find the Course" })
