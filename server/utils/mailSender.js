@@ -27,13 +27,15 @@ const mailSender = async (email, title, body) => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(JSON.parse(responseBody))
         } else {
-          reject(new Error(`Email provider request failed (${res.statusCode})`))
+          reject(
+            new Error(`Brevo error ${res.statusCode}: ${responseBody.slice(0, 300)}`)
+          )
         }
       })
     })
  
-    req.on("error", () => {
-      reject(new Error("Email delivery failed"))
+    req.on("error", (error) => {
+      reject(new Error(`Email delivery failed: ${error.message}`))
     })
  
     req.write(data)

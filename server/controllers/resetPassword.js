@@ -50,7 +50,7 @@ exports.resetPasswordToken = async (req, res) => {
         "Email Sent Successfully, Please Check Your Email to Continue Further",
     })
   } catch (error) {
-    console.error("Password reset email request failed")
+    console.error("Password reset email request failed:", error.message)
     return res.status(500).json({
       success: false,
       message: `Some Error in Sending the Reset Message`,
