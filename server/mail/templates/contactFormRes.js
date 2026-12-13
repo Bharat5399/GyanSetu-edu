@@ -1,3 +1,5 @@
+const siteUrl = require("../../utils/siteUrl")
+
 const escapeHtml = (value = "") =>
   String(value)
     .replace(/&/g, "&amp;")
@@ -88,8 +90,8 @@ exports.contactUsEmail = (
   
   <body>
       <div class="container">
-          <a href="https://gyansetu-edtech-project.vercel.app"><img class="logo"
-                  src="https://i.ibb.co/7Xyj3PC/logo.png" alt="GyanSetu Logo"></a>
+          <a href="${siteUrl}"><img class="logo"
+                  src="${siteUrl}/logo192.png" alt="GyanSetu Logo"></a>
           <div class="message">Contact Form Confirmation</div>
           <div class="body">
               <p>Dear ${firstname} ${lastname},</p>

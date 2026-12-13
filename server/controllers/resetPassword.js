@@ -1,3 +1,4 @@
+const siteUrl = require("../utils/siteUrl")
 const User = require("../models/User")
 const mailSender = require("../utils/mailSender")
 const bcrypt = require("bcrypt")
@@ -34,9 +35,7 @@ exports.resetPasswordToken = async (req, res) => {
       { new: true }
     )
 
-    const frontendUrl =
-      process.env.FRONTEND_URL || "https://gyansetu-edtech-project.vercel.app"
-    const url = `${frontendUrl}/update-password/${token}`
+    const url = `${siteUrl}/update-password/${token}`
 
     await mailSender(
       email,

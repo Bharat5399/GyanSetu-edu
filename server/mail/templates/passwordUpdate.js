@@ -1,3 +1,5 @@
+const siteUrl = require("../../utils/siteUrl")
+
 exports.passwordUpdated = (email, name) => {
   return `<!DOCTYPE html>
     <html>
@@ -55,8 +57,8 @@ exports.passwordUpdated = (email, name) => {
     
     <body>
         <div class="container">
-            <a href="https://gyansetu-edtech-project.vercel.app"><img class="logo"
-                    src="https://i.ibb.co/7Xyj3PC/logo.png" alt="GyanSetu Logo"></a>
+            <a href="${siteUrl}"><img class="logo"
+                    src="${siteUrl}/logo192.png" alt="GyanSetu Logo"></a>
             <div class="message">Password Update Confirmation</div>
             <div class="body">
                 <p>Hey ${name},</p>
