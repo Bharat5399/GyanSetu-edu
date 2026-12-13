@@ -8,6 +8,7 @@ const {
   isFileType,
 } = require("../utils/imageUploader")
 const CourseProgress = require("../models/CourseProgress")
+const RatingAndReview = require("../models/RatingandReview")
 const { convertSecondsToDuration } = require("../utils/secToDuration")
 
 // Only send safe instructor fields to the client (no password or tokens)
@@ -514,6 +515,15 @@ exports.deleteCourse = async (req, res) => {
       // Delete the section
       await Section.findByIdAndDelete(sectionId)
     }
+
+    await CourseProgress.deleteMany({ courseID: courseId })
+    await RatingAndReview.deleteMany({ course: courseId })
+    await Category.findByIdAndUpdate(course.category, {
+      $pull: { courses: courseId },
+    })
+    await User.findByIdAndUpdate(course.instructor, {
+      $pull: { courses: courseId },
+    })
 
     // Delete the course
     await Course.findByIdAndDelete(courseId)
