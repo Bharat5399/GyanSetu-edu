@@ -6,6 +6,13 @@ const User = require("../models/User")
 const { uploadImageToCloudinary } = require("../utils/imageUploader")
 const CourseProgress = require("../models/CourseProgress")
 const { convertSecondsToDuration } = require("../utils/secToDuration")
+
+// Only send safe instructor fields to the client (no password or tokens)
+const instructorPublicFields = {
+  path: "instructor",
+  select: "firstName lastName image additionalDetails",
+  populate: { path: "additionalDetails", select: "about" },
+}
 // Function to create a new course
 exports.createCourse = async (req, res) => {
   try {
@@ -167,12 +174,7 @@ exports.editCourse = async (req, res) => {
     const updatedCourse = await Course.findOne({
       _id: courseId,
     })
-      .populate({
-        path: "instructor",
-        populate: {
-          path: "additionalDetails",
-        },
-      })
+      .populate(instructorPublicFields)
       .populate("category")
       .populate("ratingAndReviews")
       .populate({
@@ -211,7 +213,7 @@ exports.getAllCourses = async (req, res) => {
         studentsEnroled: true,
       }
     )
-      .populate("instructor")
+      .populate("instructor", "firstName lastName image")
       .exec()
 
     return res.status(200).json({
@@ -285,12 +287,7 @@ exports.getCourseDetails = async (req, res) => {
     const courseDetails = await Course.findOne({
       _id: courseId,
     })
-      .populate({
-        path: "instructor",
-        populate: {
-          path: "additionalDetails",
-        },
-      })
+      .populate(instructorPublicFields)
       .populate("category")
       .populate("ratingAndReviews")
       .populate({
@@ -347,12 +344,7 @@ exports.getFullCourseDetails = async (req, res) => {
     const courseDetails = await Course.findOne({
       _id: courseId,
     })
-      .populate({
-        path: "instructor",
-        populate: {
-          path: "additionalDetails",
-        },
-      })
+      .populate(instructorPublicFields)
       .populate("category")
       .populate("ratingAndReviews")
       .populate({
