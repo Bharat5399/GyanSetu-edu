@@ -231,6 +231,7 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
         paymentId
       )
     )
+    return res.status(200).json({ success: true, message: "Email sent" })
   } catch (error) {
     console.error("Payment confirmation email failed")
     return res
