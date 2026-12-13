@@ -57,3 +57,11 @@ and `npm run dev` from `server`.
 - Use Razorpay test credentials while developing.
 
 See [server/README.md](server/README.md) for backend-specific details.
+
+## Credits
+
+GyanSetu started from the open-source StudyNotion MERN tutorial project. On top
+of that base I added the admin panel, free course enrollment, order tracking for
+sales, the Brevo email setup, mobile layout fixes, and a round of security fixes
+(payment verification, course ownership checks, rate limiting and input
+validation).
