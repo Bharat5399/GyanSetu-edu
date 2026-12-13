@@ -141,7 +141,6 @@ exports.createCourse = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to create course",
-      error: error.message,
     })
   }
 }
@@ -220,7 +219,6 @@ exports.editCourse = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Internal server error",
-      error: error.message,
     })
   }
 }
@@ -250,7 +248,6 @@ exports.getAllCourses = async (req, res) => {
     return res.status(404).json({
       success: false,
       message: `Can't Fetch Course Data`,
-      error: error.message,
     })
   }
 }
@@ -358,7 +355,7 @@ exports.getCourseDetails = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -440,7 +437,7 @@ exports.getFullCourseDetails = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -466,7 +463,6 @@ exports.getInstructorCourses = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to retrieve instructor courses",
-      error: error.message,
     })
   }
 }
@@ -537,7 +533,6 @@ exports.deleteCourse = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Server error",
-      error: error.message,
     })
   }
 }
