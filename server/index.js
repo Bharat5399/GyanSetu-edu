@@ -31,12 +31,6 @@ database.connect();
 // Middlewares
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
-// app.use(
-// 	cors({
-// 		origin: "*",
-// 		credentials: true,
-// 	})
-// );
 
 app.use(
 	cors({

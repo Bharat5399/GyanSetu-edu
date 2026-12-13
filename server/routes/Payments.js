@@ -3,7 +3,6 @@ const express = require("express")
 const router = express.Router()
 const {
   capturePayment,
-  // verifySignature,
   verifyPayment,
   sendPaymentSuccessEmail,
 } = require("../controllers/payments")
@@ -19,6 +18,5 @@ router.post(
   isStudent,
   sendPaymentSuccessEmail
 )
-// router.post("/verifySignature", verifySignature)
 
 module.exports = router
