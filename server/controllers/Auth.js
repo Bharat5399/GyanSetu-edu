@@ -78,8 +78,7 @@ exports.signup = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10)
 
     // Create the user
-    let approved = ""
-    approved === "Instructor" ? (approved = false) : (approved = true)
+    const approved = accountType !== "Instructor"
 
     // Create the Additional Profile For User
     const profileDetails = await Profile.create({
@@ -99,6 +98,7 @@ exports.signup = async (req, res) => {
       additionalDetails: profileDetails._id,
       image: "",
     })
+    user.password = undefined
 
     return res.status(200).json({
       success: true,
