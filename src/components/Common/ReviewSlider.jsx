@@ -37,7 +37,6 @@ function ReviewSlider() {
     })()
   }, [])
 
-
   return (
     <div className="text-white">
       <div className="my-[50px] max-w-maxContentTab lg:max-w-maxContent">

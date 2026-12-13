@@ -27,7 +27,6 @@ export default function SubSectionModal({
     getValues,
   } = useForm()
 
-
   const dispatch = useDispatch()
   const [loading, setLoading] = useState(false)
   const { token } = useSelector((state) => state.auth)

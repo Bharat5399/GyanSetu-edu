@@ -42,7 +42,6 @@ function CourseDetails() {
     })()
   }, [courseId])
 
-
   // Calculating Avg Review count
   const [avgReviewCount, setAvgReviewCount] = useState(0)
   useEffect(() => {

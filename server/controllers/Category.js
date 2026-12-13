@@ -56,7 +56,6 @@ exports.categoryPageDetails = async (req, res) => {
       })
       .exec()
 
-
     if (!selectedCategory) {
       return res
         .status(404)

@@ -1,5 +1,5 @@
 const https = require("https")
- 
+
 const mailSender = async (email, title, body) => {
   const data = JSON.stringify({
     sender: { name: "GyanSetu", email: process.env.BREVO_SENDER_EMAIL },
@@ -18,7 +18,7 @@ const mailSender = async (email, title, body) => {
       "Content-Length": Buffer.byteLength(data),
     },
   }
- 
+
   return new Promise((resolve, reject) => {
     const req = https.request(options, (res) => {
       let responseBody = ""
@@ -28,16 +28,18 @@ const mailSender = async (email, title, body) => {
           resolve(JSON.parse(responseBody))
         } else {
           reject(
-            new Error(`Brevo error ${res.statusCode}: ${responseBody.slice(0, 300)}`)
+            new Error(
+              `Brevo error ${res.statusCode}: ${responseBody.slice(0, 300)}`
+            )
           )
         }
       })
     })
- 
+
     req.on("error", (error) => {
       reject(new Error(`Email delivery failed: ${error.message}`))
     })
- 
+
     req.write(data)
     req.end()
   })

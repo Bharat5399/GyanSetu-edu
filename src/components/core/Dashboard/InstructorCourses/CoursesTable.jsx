@@ -37,7 +37,6 @@ export default function CoursesTable({ courses, setCourses }) {
     setLoading(false)
   }
 
-
   return (
     <>
       <Table className="rounded-xl border border-richblack-800 ">

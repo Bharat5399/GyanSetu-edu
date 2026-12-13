@@ -46,7 +46,6 @@ exports.createCourse = async (req, res) => {
     const tag = JSON.parse(_tag)
     const instructions = JSON.parse(_instructions)
 
-
     // Check if any of the required fields are missing
     if (
       !courseName ||
@@ -330,7 +329,6 @@ exports.getFullCourseDetails = async (req, res) => {
       courseID: courseId,
       userId: userId,
     })
-
 
     if (!courseDetails) {
       return res.status(400).json({

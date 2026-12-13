@@ -52,7 +52,6 @@ function CourseDetailsCard({ course, setConfirmationModal, handleBuyCourse }) {
     })
   }
 
-
   return (
     <>
       <div

@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+
 import "./App.css"
 // Redux
 import { useDispatch, useSelector } from "react-redux"
@@ -10,7 +11,6 @@ import Navbar from "./components/Common/Navbar"
 import OpenRoute from "./components/core/Auth/OpenRoute"
 import PrivateRoute from "./components/core/Auth/PrivateRoute"
 import AddCourse from "./components/core/Dashboard/AddCourse"
-import AdminPanel from "./pages/Dashboard/AdminPanel"
 import Cart from "./components/core/Dashboard/Cart"
 import EditCourse from "./components/core/Dashboard/EditCourse"
 import EnrolledCourses from "./components/core/Dashboard/EnrolledCourses"
@@ -24,6 +24,7 @@ import Catalog from "./pages/Catalog"
 import Contact from "./pages/Contact"
 import CourseDetails from "./pages/CourseDetails"
 import Dashboard from "./pages/Dashboard"
+import AdminPanel from "./pages/Dashboard/AdminPanel"
 import Error from "./pages/Error"
 import ForgotPassword from "./pages/ForgotPassword"
 // Pages

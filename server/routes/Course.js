@@ -49,7 +49,13 @@ const {
   getProgressPercentage,
 } = require("../controllers/courseProgress")
 // Importing Middlewares
-const { auth, isInstructor, isStudent, isAdmin, isInstructorOrAdmin } = require("../middleware/auth")
+const {
+  auth,
+  isInstructor,
+  isStudent,
+  isAdmin,
+  isInstructorOrAdmin,
+} = require("../middleware/auth")
 
 // ********************************************************************************************************
 //                                      Course routes

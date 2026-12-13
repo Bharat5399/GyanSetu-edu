@@ -6,7 +6,11 @@ const otpGenerator = require("otp-generator")
 const mailSender = require("../utils/mailSender")
 const { passwordUpdated } = require("../mail/templates/passwordUpdate")
 const Profile = require("../models/Profile")
-const { isValidEmail, isValidPassword, isValidText } = require("../utils/validation")
+const {
+  isValidEmail,
+  isValidPassword,
+  isValidText,
+} = require("../utils/validation")
 require("dotenv").config()
 
 // Signup Controller for Registering USers
@@ -229,7 +233,9 @@ exports.sendotp = async (req, res) => {
     })
   } catch (error) {
     console.error("OTP delivery failed")
-    return res.status(500).json({ success: false, message: "Could not send OTP" })
+    return res
+      .status(500)
+      .json({ success: false, message: "Could not send OTP" })
   }
 }
 

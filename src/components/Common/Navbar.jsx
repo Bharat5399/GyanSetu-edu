@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react"
-import { AiOutlineMenu, AiOutlineShoppingCart, AiOutlineClose } from "react-icons/ai"
+import {
+  AiOutlineClose,
+  AiOutlineMenu,
+  AiOutlineShoppingCart,
+} from "react-icons/ai"
 import { BsChevronDown } from "react-icons/bs"
 import { useSelector } from "react-redux"
 import { Link, matchPath, useLocation } from "react-router-dom"
@@ -167,7 +171,9 @@ function Navbar() {
                 <div className="py-2">
                   <p className="mb-1 text-richblack-25">{link.title}</p>
                   {loading ? (
-                    <p className="pl-3 text-sm text-richblack-300">Loading...</p>
+                    <p className="pl-3 text-sm text-richblack-300">
+                      Loading...
+                    </p>
                   ) : subLinks.length ? (
                     subLinks
                       .filter((subLink) => subLink?.courses?.length > 0)

@@ -112,7 +112,6 @@ async function verifyPayment(bodyData, token, navigate, dispatch) {
       Authorization: `Bearer ${token}`,
     })
 
-
     if (!response.data.success) {
       throw new Error(response.data.message)
     }
@@ -142,6 +141,5 @@ async function sendPaymentSuccessEmail(response, amount, token) {
         Authorization: `Bearer ${token}`,
       }
     )
-  } catch (error) {
-  }
+  } catch (error) {}
 }

@@ -37,7 +37,6 @@ exports.createSubSection = async (req, res) => {
         .json({ success: false, message: "Section not found" })
     }
 
-
     // Upload the video file to Cloudinary
     const uploadDetails = await uploadImageToCloudinary(
       video,
@@ -124,7 +123,6 @@ exports.updateSubSection = async (req, res) => {
     const updatedSection = await Section.findById(sectionId).populate(
       "subSection"
     )
-
 
     return res.json({
       success: true,

@@ -1,9 +1,7 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 exports.isValidEmail = (value) =>
-  typeof value === "string" &&
-  value.length <= 254 &&
-  emailPattern.test(value)
+  typeof value === "string" && value.length <= 254 && emailPattern.test(value)
 
 exports.isValidText = (value, maxLength) =>
   typeof value === "string" &&
