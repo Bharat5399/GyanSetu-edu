@@ -1,5 +1,9 @@
 const cloudinary = require("cloudinary").v2
 
+// type is "image" or "video"
+exports.isFileType = (file, type) =>
+  Boolean(file && !Array.isArray(file) && file.mimetype?.startsWith(`${type}/`))
+
 exports.uploadImageToCloudinary = async (file, folder, height, quality) => {
   const options = { folder }
   if (height) {

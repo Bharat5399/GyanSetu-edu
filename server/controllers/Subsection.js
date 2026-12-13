@@ -2,14 +2,22 @@
 const Section = require("../models/Section")
 const SubSection = require("../models/Subsection")
 const Course = require("../models/Course")
-const { uploadImageToCloudinary } = require("../utils/imageUploader")
+const {
+  uploadImageToCloudinary,
+  isFileType,
+} = require("../utils/imageUploader")
 
 // Create a new sub-section for a given section
 exports.createSubSection = async (req, res) => {
   try {
     // Extract necessary information from the request body
     const { sectionId, title, description } = req.body
-    const video = req.files.video
+    const video = req.files?.video
+    if (!isFileType(video, "video")) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Please upload a video file" })
+    }
 
     // Check if all necessary fields are provided
     if (!sectionId || !title || !description || !video) {
@@ -98,6 +106,11 @@ exports.updateSubSection = async (req, res) => {
     }
     if (req.files && req.files.video !== undefined) {
       const video = req.files.video
+      if (!isFileType(video, "video")) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Please upload a video file" })
+      }
       const uploadDetails = await uploadImageToCloudinary(
         video,
         process.env.FOLDER_NAME

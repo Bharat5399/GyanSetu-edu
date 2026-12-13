@@ -3,7 +3,10 @@ const CourseProgress = require("../models/CourseProgress")
 
 const Course = require("../models/Course")
 const User = require("../models/User")
-const { uploadImageToCloudinary } = require("../utils/imageUploader")
+const {
+  uploadImageToCloudinary,
+  isFileType,
+} = require("../utils/imageUploader")
 const mongoose = require("mongoose")
 const { convertSecondsToDuration } = require("../utils/secToDuration")
 // Method for updating a profile
@@ -114,7 +117,12 @@ exports.getAllUserDetails = async (req, res) => {
 
 exports.updateDisplayPicture = async (req, res) => {
   try {
-    const displayPicture = req.files.displayPicture
+    const displayPicture = req.files?.displayPicture
+    if (!isFileType(displayPicture, "image")) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Please upload an image file" })
+    }
     const userId = req.user.id
     const image = await uploadImageToCloudinary(
       displayPicture,

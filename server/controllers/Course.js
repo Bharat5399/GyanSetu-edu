@@ -3,7 +3,10 @@ const Category = require("../models/Category")
 const Section = require("../models/Section")
 const SubSection = require("../models/Subsection")
 const User = require("../models/User")
-const { uploadImageToCloudinary } = require("../utils/imageUploader")
+const {
+  uploadImageToCloudinary,
+  isFileType,
+} = require("../utils/imageUploader")
 const CourseProgress = require("../models/CourseProgress")
 const { convertSecondsToDuration } = require("../utils/secToDuration")
 
@@ -31,7 +34,12 @@ exports.createCourse = async (req, res) => {
       instructions: _instructions,
     } = req.body
     // Get thumbnail image from request files
-    const thumbnail = req.files.thumbnailImage
+    const thumbnail = req.files?.thumbnailImage
+    if (!isFileType(thumbnail, "image")) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Thumbnail must be an image" })
+    }
 
     // Convert the tag and instructions from stringified Array to Array
     const tag = JSON.parse(_tag)
@@ -149,8 +157,13 @@ exports.editCourse = async (req, res) => {
     }
 
     // If Thumbnail Image is found, update it
-    if (req.files) {
+    if (req.files?.thumbnailImage) {
       const thumbnail = req.files.thumbnailImage
+      if (!isFileType(thumbnail, "image")) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Thumbnail must be an image" })
+      }
       const thumbnailImage = await uploadImageToCloudinary(
         thumbnail,
         process.env.FOLDER_NAME
