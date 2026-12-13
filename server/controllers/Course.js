@@ -368,6 +368,23 @@ exports.getFullCourseDetails = async (req, res) => {
       })
     }
 
+    // Videos are only for enrolled students, the course owner and admins
+    const isEnrolled = courseDetails.studentsEnroled.some(
+      (studentId) => String(studentId) === String(userId)
+    )
+    const isOwner = String(courseDetails.instructor?._id) === String(userId)
+    let isAdmin = false
+    if (!isEnrolled && !isOwner) {
+      const user = await User.findById(userId).select("accountType")
+      isAdmin = user?.accountType === "Admin"
+    }
+    if (!isEnrolled && !isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not enrolled in this course",
+      })
+    }
+
     // if (courseDetails.status === "Draft") {
     //   return res.status(403).json({
     //     success: false,
