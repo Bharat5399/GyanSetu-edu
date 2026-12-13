@@ -8,10 +8,13 @@ const {
   sendPaymentSuccessEmail,
 } = require("../controllers/payments")
 const { auth, isInstructor, isStudent, isAdmin } = require("../middleware/auth")
-router.post("/capturePayment", auth, isStudent, capturePayment)
-router.post("/verifyPayment", auth, isStudent, verifyPayment)
+const rateLimit = require("../middleware/rateLimit")
+const paymentRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 30 })
+router.post("/capturePayment", paymentRateLimit, auth, isStudent, capturePayment)
+router.post("/verifyPayment", paymentRateLimit, auth, isStudent, verifyPayment)
 router.post(
   "/sendPaymentSuccessEmail",
+  paymentRateLimit,
   auth,
   isStudent,
   sendPaymentSuccessEmail

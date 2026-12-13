@@ -1,12 +1,26 @@
 const RatingAndReview = require("../models/RatingandReview")
 const Course = require("../models/Course")
 const mongoose = require("mongoose")
+const { isValidObjectId, isValidText } = require("../utils/validation")
 
 // Create a new rating and review
 exports.createRating = async (req, res) => {
   try {
     const userId = req.user.id
-    const { rating, review, courseId } = req.body
+    const { rating, review, courseId } = req.body || {}
+
+    if (
+      !isValidObjectId(courseId) ||
+      !Number.isFinite(Number(rating)) ||
+      Number(rating) < 1 ||
+      Number(rating) > 5 ||
+      !isValidText(review, 2000)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid course, rating, and review",
+      })
+    }
 
     // Check if the user is enrolled in the course
 
@@ -57,7 +71,7 @@ exports.createRating = async (req, res) => {
       ratingReview,
     })
   } catch (error) {
-    console.error(error)
+    console.error("Rating submission failed")
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -96,7 +110,7 @@ exports.getAverageRating = async (req, res) => {
     // If no ratings are found, return 0 as the default rating
     return res.status(200).json({ success: true, averageRating: 0 })
   } catch (error) {
-    console.error(error)
+    console.error("Average rating lookup failed")
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve the rating for the course",
@@ -125,7 +139,7 @@ exports.getAllRatingReview = async (req, res) => {
       data: allReviews,
     })
   } catch (error) {
-    console.error(error)
+    console.error("Review listing failed")
     return res.status(500).json({
       success: false,
       message: "Failed to retrieve the rating and review for the course",

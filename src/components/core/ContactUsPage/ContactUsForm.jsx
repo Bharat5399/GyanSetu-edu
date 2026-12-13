@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { toast } from "react-hot-toast"
 import { useForm } from "react-hook-form"
 
 import CountryCode from "../../../data/countrycode.json"
@@ -23,10 +24,13 @@ const ContactUsForm = () => {
         contactusEndpoint.CONTACT_US_API,
         data
       )
-      // console.log("Email Res - ", res)
-      setLoading(false)
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+      if (!res?.data?.success) {
+        throw new Error("Could not send your message")
+      }
+      toast.success("Message sent successfully")
+    } catch {
+      toast.error("Could not send your message. Please try again.")
+    } finally {
       setLoading(false)
     }
   }

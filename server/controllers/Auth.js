@@ -6,6 +6,7 @@ const otpGenerator = require("otp-generator")
 const mailSender = require("../utils/mailSender")
 const { passwordUpdated } = require("../mail/templates/passwordUpdate")
 const Profile = require("../models/Profile")
+const { isValidEmail, isValidPassword, isValidText } = require("../utils/validation")
 require("dotenv").config()
 
 // Signup Controller for Registering USers
@@ -22,19 +23,21 @@ exports.signup = async (req, res) => {
       accountType,
       contactNumber,
       otp,
-    } = req.body
+    } = req.body || {}
     // Check if All Details are there or not
     if (
-      !firstName ||
-      !lastName ||
-      !email ||
-      !password ||
-      !confirmPassword ||
-      !otp
+      !isValidText(firstName, 80) ||
+      !isValidText(lastName, 80) ||
+      !isValidEmail(email) ||
+      !isValidPassword(password) ||
+      typeof confirmPassword !== "string" ||
+      !["Student", "Instructor"].includes(accountType) ||
+      typeof otp !== "string" ||
+      !/^\d{6}$/.test(otp)
     ) {
-      return res.status(403).send({
+      return res.status(400).send({
         success: false,
-        message: "All Fields are required",
+        message: "Please provide valid signup details and a six-digit code",
       })
     }
     // Check if password and confirm password match
@@ -57,7 +60,6 @@ exports.signup = async (req, res) => {
 
     // Find the most recent OTP for the email
     const response = await OTP.find({ email }).sort({ createdAt: -1 }).limit(1)
-    console.log(response)
     if (response.length === 0) {
       // OTP not found for the email
       return res.status(400).json({
@@ -104,7 +106,7 @@ exports.signup = async (req, res) => {
       message: "User registered successfully",
     })
   } catch (error) {
-    console.error(error)
+    console.error("Signup failed")
     return res.status(500).json({
       success: false,
       message: "User cannot be registered. Please try again.",
@@ -116,10 +118,15 @@ exports.signup = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     // Get email and password from request body
-    const { email, password } = req.body
+    const { email, password } = req.body || {}
 
     // Check if email or password is missing
-    if (!email || !password) {
+    if (
+      !isValidEmail(email) ||
+      typeof password !== "string" ||
+      password.length === 0 ||
+      password.length > 128
+    ) {
       // Return 400 Bad Request status code with error message
       return res.status(400).json({
         success: false,
@@ -170,7 +177,7 @@ exports.login = async (req, res) => {
       })
     }
   } catch (error) {
-    console.error(error)
+    console.error("Login failed")
     // Return 500 Internal Server Error status code with error message
     return res.status(500).json({
       success: false,
@@ -181,7 +188,14 @@ exports.login = async (req, res) => {
 // Send OTP For Email Verification
 exports.sendotp = async (req, res) => {
   try {
-    const { email } = req.body
+    const { email } = req.body || {}
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address",
+      })
+    }
 
     // Check if user is already present
     // Find user with provided email
@@ -197,17 +211,14 @@ exports.sendotp = async (req, res) => {
       })
     }
 
-    var otp = otpGenerator.generate(6, {
-      upperCaseAlphabets: false,
-      lowerCaseAlphabets: false,
-      specialChars: false,
-    })
-    const result = await OTP.findOne({ otp: otp })
-    while (result) {
+    let otp
+    do {
       otp = otpGenerator.generate(6, {
         upperCaseAlphabets: false,
+        lowerCaseAlphabets: false,
+        specialChars: false,
       })
-    }
+    } while (await OTP.exists({ otp }))
     const otpPayload = { email, otp }
     await OTP.create(otpPayload)
     res.status(200).json({
@@ -215,8 +226,8 @@ exports.sendotp = async (req, res) => {
       message: `OTP Sent Successfully`,
     })
   } catch (error) {
-    console.log(error.message)
-    return res.status(500).json({ success: false, error: error.message })
+    console.error("OTP delivery failed")
+    return res.status(500).json({ success: false, message: "Could not send OTP" })
   }
 }
 
@@ -227,7 +238,19 @@ exports.changePassword = async (req, res) => {
     const userDetails = await User.findById(req.user.id)
 
     // Get old password, new password, and confirm new password from req.body
-    const { oldPassword, newPassword } = req.body
+    const { oldPassword, newPassword } = req.body || {}
+
+    if (
+      typeof oldPassword !== "string" ||
+      oldPassword.length === 0 ||
+      oldPassword.length > 128 ||
+      !isValidPassword(newPassword)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid current and new password",
+      })
+    }
 
     // Validate old password
     const isPasswordMatch = await bcrypt.compare(
@@ -251,7 +274,7 @@ exports.changePassword = async (req, res) => {
 
     // Send notification email
     try {
-      const emailResponse = await mailSender(
+      await mailSender(
         updatedUserDetails.email,
         "Password for your account has been updated",
         passwordUpdated(
@@ -259,14 +282,12 @@ exports.changePassword = async (req, res) => {
           `Password updated successfully for ${updatedUserDetails.firstName} ${updatedUserDetails.lastName}`
         )
       )
-      console.log("Email sent successfully:", emailResponse.response)
+      // Notification delivered.
     } catch (error) {
-      // If there's an error sending the email, log the error and return a 500 (Internal Server Error) error
-      console.error("Error occurred while sending email:", error)
+      console.error("Password change notification failed")
       return res.status(500).json({
         success: false,
         message: "Error occurred while sending email",
-        error: error.message,
       })
     }
 
@@ -275,12 +296,10 @@ exports.changePassword = async (req, res) => {
       .status(200)
       .json({ success: true, message: "Password updated successfully" })
   } catch (error) {
-    // If there's an error updating the password, log the error and return a 500 (Internal Server Error) error
-    console.error("Error occurred while updating password:", error)
+    console.error("Password update failed")
     return res.status(500).json({
       success: false,
       message: "Error occurred while updating password",
-      error: error.message,
     })
   }
 }

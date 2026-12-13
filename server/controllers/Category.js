@@ -12,11 +12,10 @@ exports.createCategory = async (req, res) => {
         .status(400)
         .json({ success: false, message: "All fields are required" })
     }
-    const CategorysDetails = await Category.create({
+    await Category.create({
       name: name,
       description: description,
     })
-    console.log(CategorysDetails)
     return res.status(200).json({
       success: true,
       message: "Categorys Created Successfully",
@@ -57,10 +56,8 @@ exports.categoryPageDetails = async (req, res) => {
       })
       .exec()
 
-    console.log("SELECTED COURSE", selectedCategory)
 
     if (!selectedCategory) {
-      console.log("Category not found.")
       return res
         .status(404)
         .json({ success: false, message: "Category not found" })
@@ -69,7 +66,6 @@ exports.categoryPageDetails = async (req, res) => {
     // No published courses in this category yet — return success with empty data
     // instead of a 404, so the page still renders instead of showing an error.
     if (selectedCategory.courses.length === 0) {
-      console.log("No published courses found for the selected category.")
       return res.status(200).json({
         success: true,
         data: {

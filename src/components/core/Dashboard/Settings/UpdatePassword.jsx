@@ -24,8 +24,8 @@ export default function UpdatePassword() {
     // console.log("password Data - ", data)
     try {
       await changePassword(token, data)
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+    } catch {
+      // The API operation displays a user-facing error message.
     }
   }
 

@@ -49,7 +49,7 @@ exports.updateProfile = async (req, res) => {
       updatedUserDetails,
     })
   } catch (error) {
-    console.log(error)
+    console.error("Profile update failed")
     return res.status(500).json({
       success: false,
       error: error.message,
@@ -60,7 +60,6 @@ exports.updateProfile = async (req, res) => {
 exports.deleteAccount = async (req, res) => {
   try {
     const id = req.user.id
-    console.log(id)
     const user = await User.findById({ _id: id })
     if (!user) {
       return res.status(404).json({
@@ -87,7 +86,7 @@ exports.deleteAccount = async (req, res) => {
     })
     await CourseProgress.deleteMany({ userId: id })
   } catch (error) {
-    console.log(error)
+    console.error("Account deletion failed")
     res
       .status(500)
       .json({ success: false, message: "User Cannot be deleted successfully" })
@@ -100,7 +99,6 @@ exports.getAllUserDetails = async (req, res) => {
     const userDetails = await User.findById(id)
       .populate("additionalDetails")
       .exec()
-    console.log(userDetails)
     res.status(200).json({
       success: true,
       message: "User Data fetched successfully",
@@ -124,7 +122,6 @@ exports.updateDisplayPicture = async (req, res) => {
       1000,
       1000
     )
-    console.log(image)
     const updatedProfile = await User.findByIdAndUpdate(
       { _id: userId },
       { image: image.secure_url },
@@ -232,7 +229,7 @@ exports.instructorDashboard = async (req, res) => {
 
     res.status(200).json({ courses: courseData })
   } catch (error) {
-    console.error(error)
+    console.error("Enrolled course lookup failed")
     res.status(500).json({ message: "Server Error" })
   }
 }

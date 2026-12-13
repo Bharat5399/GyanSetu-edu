@@ -1,4 +1,6 @@
 // Importing necessary modules and packages
+require("dotenv").config();
+
 const express = require("express");
 const app = express();
 const userRoutes = require("./routes/user");
@@ -11,19 +13,23 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const { cloudinaryConnect } = require("./config/cloudinary");
 const fileUpload = require("express-fileupload");
-const dotenv = require("dotenv");
 
 // Setting up port number
 const PORT = process.env.PORT || 4000;
 
-// Loading environment variables from .env file
-dotenv.config();
+// Rate limits rely on Express's trusted client IP behind the hosting proxy.
+const configuredProxyHops = Number(process.env.TRUST_PROXY_HOPS)
+const trustProxyHops =
+	Number.isInteger(configuredProxyHops) && configuredProxyHops >= 0
+		? configuredProxyHops
+		: 1
+app.set("trust proxy", trustProxyHops)
 
 // Connecting to database
 database.connect();
  
 // Middlewares
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 // app.use(
 // 	cors({

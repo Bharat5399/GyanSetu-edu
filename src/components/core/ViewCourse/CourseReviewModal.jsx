@@ -26,12 +26,11 @@ export default function CourseReviewModal({ setReviewModal }) {
   }, [])
 
   const ratingChanged = (newRating) => {
-    // console.log(newRating)
-    setValue("courseRating", newRating)
+    setValue("courseRating", newRating, { shouldValidate: true })
   }
 
   const onSubmit = async (data) => {
-    await createRating(
+    const success = await createRating(
       {
         courseId: courseEntireData._id,
         rating: data.courseRating,
@@ -39,7 +38,7 @@ export default function CourseReviewModal({ setReviewModal }) {
       },
       token
     )
-    setReviewModal(false)
+    if (success) setReviewModal(false)
   }
 
   return (
@@ -77,6 +76,19 @@ export default function CourseReviewModal({ setReviewModal }) {
               size={24}
               activeColor="#ffd700"
             />
+            <input
+              type="hidden"
+              {...register("courseRating", {
+                validate: (value) =>
+                  (Number(value) >= 1 && Number(value) <= 5) ||
+                  "Please select a rating",
+              })}
+            />
+            {errors.courseRating && (
+              <span className="text-xs text-pink-200">
+                {errors.courseRating.message}
+              </span>
+            )}
             <div className="flex w-11/12 flex-col space-y-2">
               <label
                 className="text-sm text-richblack-5"
@@ -98,6 +110,7 @@ export default function CourseReviewModal({ setReviewModal }) {
             </div>
             <div className="mt-6 flex w-11/12 justify-end gap-x-2">
               <button
+                type="button"
                 onClick={() => setReviewModal(false)}
                 className={`flex cursor-pointer items-center gap-x-2 rounded-md bg-richblack-300 py-[8px] px-[20px] font-semibold text-richblack-900`}
               >

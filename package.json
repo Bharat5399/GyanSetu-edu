@@ -41,11 +41,8 @@
     "dev": "concurrently -n \"client,server\" -c \"bgBlue,bgYellow\" \"npm start\" \"npm run server\""
   },
   "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
+  "extends": ["react-app"]
+},
   "browserslist": {
     "production": [
       ">0.2%",

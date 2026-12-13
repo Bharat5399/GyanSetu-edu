@@ -25,8 +25,8 @@ export default function EnrolledCourses() {
         // )
 
         setEnrolledCourses(filterPublishCourse)
-      } catch (error) {
-        console.log("Could not fetch enrolled courses.")
+      } catch {
+        setEnrolledCourses([])
       }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps

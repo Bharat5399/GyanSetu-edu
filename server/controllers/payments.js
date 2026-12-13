@@ -10,13 +10,23 @@ const {
 } = require("../mail/templates/courseEnrollmentEmail")
 const { paymentSuccessEmail } = require("../mail/templates/paymentSuccessEmail")
 const CourseProgress = require("../models/CourseProgress")
+const { isValidObjectId } = require("../utils/validation")
 
 // Capture the payment and initiate the Razorpay order
 exports.capturePayment = async (req, res) => {
-  const { courses } = req.body
+  const courses = req.body?.courses
   const userId = req.user.id
-  if (courses.length === 0) {
-    return res.json({ success: false, message: "Please Provide Course ID" })
+  if (
+    !Array.isArray(courses) ||
+    courses.length === 0 ||
+    courses.length > 20 ||
+    courses.some((courseId) => !isValidObjectId(courseId)) ||
+    new Set(courses).size !== courses.length
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide between 1 and 20 unique valid course IDs",
+    })
   }
 
   let total_amount = 0
@@ -34,6 +44,13 @@ exports.capturePayment = async (req, res) => {
           .json({ success: false, message: "Could not find the Course" })
       }
 
+      if (!Number.isFinite(course.price) || course.price < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Course price is invalid",
+        })
+      }
+
       // Check if the user is already enrolled in the course
       const uid = new mongoose.Types.ObjectId(userId)
       if (course.studentsEnroled.includes(uid)) {
@@ -45,8 +62,8 @@ exports.capturePayment = async (req, res) => {
       // Add the price of the course to the total amount
       total_amount += course.price
     } catch (error) {
-      console.log(error)
-      return res.status(500).json({ success: false, message: error.message })
+      console.error("Course lookup failed during payment capture")
+      return res.status(500).json({ success: false, message: "Could not validate course" })
     }
   }
 
@@ -60,7 +77,7 @@ exports.capturePayment = async (req, res) => {
         message: "Enrolled successfully for free",
       })
     } catch (error) {
-      console.error("Free course enrollment failed:", error)
+      console.error("Free course enrollment failed")
       return res
         .status(500)
         .json({ success: false, message: "Could not enroll in free course." })
@@ -81,13 +98,12 @@ exports.capturePayment = async (req, res) => {
   try {
     // Initiate the payment using Razorpay
     const paymentResponse = await instance.orders.create(options)
-    console.log(paymentResponse)
     res.json({
       success: true,
       data: paymentResponse,
     })
   } catch (error) {
-    console.log(error)
+    console.error("Payment order creation failed")
     res
       .status(500)
       .json({ success: false, message: "Could not initiate order." })
@@ -110,7 +126,8 @@ exports.verifyPayment = async (req, res) => {
     !/^[a-f0-9]{64}$/i.test(razorpay_signature) ||
     !Array.isArray(courses) ||
     courses.length === 0 ||
-    courses.some((courseId) => typeof courseId !== "string") ||
+    courses.length > 20 ||
+    courses.some((courseId) => !isValidObjectId(courseId)) ||
     new Set(courses).size !== courses.length ||
     !userId
   ) {
@@ -174,7 +191,7 @@ exports.verifyPayment = async (req, res) => {
     await enrollStudents(courses, userId)
     return res.status(200).json({ success: true, message: "Payment Verified" })
   } catch (error) {
-    console.error("Payment verification failed:", error)
+    console.error("Payment verification failed")
     return res
       .status(500)
       .json({ success: false, message: "Payment verification failed" })
@@ -183,11 +200,19 @@ exports.verifyPayment = async (req, res) => {
 
 // Send Payment Success Email
 exports.sendPaymentSuccessEmail = async (req, res) => {
-  const { orderId, paymentId, amount } = req.body
+  const { orderId, paymentId, amount } = req.body || {}
 
   const userId = req.user.id
 
-  if (!orderId || !paymentId || !amount || !userId) {
+  if (
+    typeof orderId !== "string" ||
+    orderId.length > 128 ||
+    typeof paymentId !== "string" ||
+    paymentId.length > 128 ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    !userId
+  ) {
     return res
       .status(400)
       .json({ success: false, message: "Please provide all the details" })
@@ -207,7 +232,7 @@ exports.sendPaymentSuccessEmail = async (req, res) => {
       )
     )
   } catch (error) {
-    console.log("error in sending mail", error)
+    console.error("Payment confirmation email failed")
     return res
       .status(400)
       .json({ success: false, message: "Could not send email" })
@@ -276,7 +301,7 @@ const enrollStudents = async (courses, userId) => {
       }
     })
   } catch (error) {
-    console.error("Enrollment transaction failed:", error)
+    console.error("Enrollment transaction failed")
     throw error
   } finally {
     await session.endSession()
@@ -285,7 +310,7 @@ const enrollStudents = async (courses, userId) => {
   // Email is a notification; send it only after the database transaction commits.
   for (const { enrolledCourse, enrolledStudent } of enrollments) {
     try {
-      const emailResponse = await mailSender(
+      await mailSender(
         enrolledStudent.email,
         `Successfully Enrolled into ${enrolledCourse.courseName}`,
         courseEnrollmentEmail(
@@ -293,9 +318,8 @@ const enrollStudents = async (courses, userId) => {
           `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
         )
       )
-      console.log("Email sent successfully: ", emailResponse.response)
     } catch (emailError) {
-      console.log("Could not send enrollment email: ", emailError.message)
+      console.error("Enrollment email delivery failed")
     }
   }
 }

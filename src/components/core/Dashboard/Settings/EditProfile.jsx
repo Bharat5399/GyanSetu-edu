@@ -23,8 +23,8 @@ export default function EditProfile() {
     // console.log("Form Data - ", data)
     try {
       dispatch(updateProfile(token, data))
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+    } catch {
+      // The API operation displays a user-facing error message.
     }
   }
   return (

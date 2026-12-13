@@ -39,7 +39,6 @@ export default function ChangeProfilePicture() {
 
   const handleFileUpload = () => {
     try {
-      console.log("uploading...")
       setLoading(true)
       const formData = new FormData()
       formData.append("displayPicture", imageFile)
@@ -47,8 +46,8 @@ export default function ChangeProfilePicture() {
       dispatch(updateDisplayPicture(token, formData)).then(() => {
         setLoading(false)
       })
-    } catch (error) {
-      console.log("ERROR MESSAGE - ", error.message)
+    } catch {
+      // The API operation displays a user-facing error message.
     }
   }
 

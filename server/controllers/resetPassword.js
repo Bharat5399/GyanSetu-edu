@@ -2,9 +2,16 @@ const User = require("../models/User")
 const mailSender = require("../utils/mailSender")
 const bcrypt = require("bcrypt")
 const crypto = require("crypto")
+const { isValidEmail, isValidPassword } = require("../utils/validation")
 exports.resetPasswordToken = async (req, res) => {
   try {
-    const email = req.body.email
+    const email = req.body?.email
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address",
+      })
+    }
     const user = await User.findOne({ email: email })
     if (!user) {
       return res.json({
@@ -42,8 +49,8 @@ exports.resetPasswordToken = async (req, res) => {
         "Email Sent Successfully, Please Check Your Email to Continue Further",
     })
   } catch (error) {
-    return res.json({
-      error: error.message,
+    console.error("Password reset email request failed")
+    return res.status(500).json({
       success: false,
       message: `Some Error in Sending the Reset Message`,
     })
@@ -52,10 +59,22 @@ exports.resetPasswordToken = async (req, res) => {
 
 exports.resetPassword = async (req, res) => {
   try {
-    const { password, confirmPassword, token } = req.body
+    const { password, confirmPassword, token } = req.body || {}
+
+    if (
+      !isValidPassword(password) ||
+      typeof confirmPassword !== "string" ||
+      typeof token !== "string" ||
+      !/^[a-f\d]{40}$/i.test(token)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid reset token and password",
+      })
+    }
 
     if (confirmPassword !== password) {
-      return res.json({
+      return res.status(400).json({
         success: false,
         message: "Password and Confirm Password Does not Match",
       })
@@ -107,8 +126,8 @@ exports.resetPassword = async (req, res) => {
       message: `Password Reset Successful`,
     })
   } catch (error) {
-    return res.json({
-      error: error.message,
+    console.error("Password reset failed")
+    return res.status(500).json({
       success: false,
       message: `Some Error in Updating the Password`,
     })

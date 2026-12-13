@@ -17,7 +17,6 @@ export const getAllUsers = async (token) => {
     }
     result = response.data.data
   } catch (error) {
-    console.log("GET ALL USERS API ERROR............", error)
     toast.error(error.message)
   }
   toast.dismiss(toastId)

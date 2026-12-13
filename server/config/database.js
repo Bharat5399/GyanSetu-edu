@@ -9,10 +9,9 @@ exports.connect = () => {
 			useNewUrlparser: true,
 			useUnifiedTopology: true,
 		})
-		.then(console.log(`DB Connection Success`))
-		.catch((err) => {
-			console.log(`DB Connection Failed`);
-			console.log(err);
+		.then(() => console.log("Database connection established"))
+		.catch(() => {
+			console.error("Database connection failed");
 			process.exit(1);
 		});
 };

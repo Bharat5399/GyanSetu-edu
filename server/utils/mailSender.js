@@ -7,7 +7,7 @@ const mailSender = async (email, title, body) => {
     subject: title,
     htmlContent: body,
   })
- 
+
   const options = {
     hostname: "api.brevo.com",
     path: "/v3/smtp/email",
@@ -25,24 +25,19 @@ const mailSender = async (email, title, body) => {
       res.on("data", (chunk) => (responseBody += chunk))
       res.on("end", () => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          console.log("Mail sent:", responseBody)
           resolve(JSON.parse(responseBody))
         } else {
-          console.log("MAIL SENDER ERROR:", res.statusCode, responseBody)
-          reject(new Error(`Brevo API error: ${res.statusCode} ${responseBody}`))
+          reject(new Error(`Email provider request failed (${res.statusCode})`))
         }
       })
     })
  
-    req.on("error", (error) => {
-      console.log("MAIL SENDER ERROR:", error)
-      reject(error)
+    req.on("error", () => {
+      reject(new Error("Email delivery failed"))
     })
  
     req.write(data)
     req.end()
   })
 }
- 
 module.exports = mailSender
- 
