@@ -31,7 +31,7 @@ async function sendVerificationEmail(email, otp) {
 			emailTemplate(otp)
 		);
 	} catch (error) {
-		console.error("Verification email delivery failed");
+		console.error("Verification email delivery failed:", error.message);
 		throw error;
 	}
 }
