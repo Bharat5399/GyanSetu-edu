@@ -3,8 +3,8 @@ import { useSelector } from "react-redux"
 
 import { getAllUsers } from "../../services/operations/adminAPI"
 import {
-  getAllCourses,
   deleteCourse,
+  getAllCourses,
 } from "../../services/operations/courseDetailsAPI"
 
 export default function AdminPanel() {

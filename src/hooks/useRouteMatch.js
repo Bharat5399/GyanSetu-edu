@@ -1,6 +1,6 @@
-import { useLocation, matchPath } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom"
 
 export default function useRouteMatch(path) {
-  const location = useLocation();
-  return matchPath(location.pathname, { path });
+  const location = useLocation()
+  return matchPath(location.pathname, { path })
 }

@@ -61,7 +61,6 @@ export function signUp(
         otp,
       })
 
-
       if (!response.data.success) {
         throw new Error(response.data.message)
       }
@@ -86,7 +85,6 @@ export function login(email, password, navigate) {
         password,
       })
 
-
       if (!response.data.success) {
         throw new Error(response.data.message)
       }
@@ -100,7 +98,9 @@ export function login(email, password, navigate) {
       localStorage.setItem("token", JSON.stringify(response.data.token))
       navigate("/dashboard/my-profile")
     } catch (error) {
-      toast.error("Login Failed")
+      toast.error(
+        error.response?.data?.message || error.message || "Login Failed"
+      )
     }
     dispatch(setLoading(false))
     toast.dismiss(toastId)
@@ -116,7 +116,6 @@ export function getPasswordResetToken(email, setEmailSent) {
         email,
       })
 
-
       if (!response.data.success) {
         throw new Error(response.data.message)
       }
@@ -124,7 +123,11 @@ export function getPasswordResetToken(email, setEmailSent) {
       toast.success("Reset Email Sent")
       setEmailSent(true)
     } catch (error) {
-      toast.error("Failed To Send Reset Email")
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed To Send Reset Email"
+      )
     }
     toast.dismiss(toastId)
     dispatch(setLoading(false))
@@ -142,7 +145,6 @@ export function resetPassword(password, confirmPassword, token, navigate) {
         token,
       })
 
-
       if (!response.data.success) {
         throw new Error(response.data.message)
       }
@@ -150,7 +152,11 @@ export function resetPassword(password, confirmPassword, token, navigate) {
       toast.success("Password Reset Successfully")
       navigate("/login")
     } catch (error) {
-      toast.error("Failed To Reset Password")
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed To Reset Password"
+      )
     }
     toast.dismiss(toastId)
     dispatch(setLoading(false))

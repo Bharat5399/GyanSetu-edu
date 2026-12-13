@@ -38,7 +38,7 @@ exports.capturePayment = async (req, res) => {
       course = await Course.findById(course_id)
 
       // If the course is not found, return an error
-      if (!course) {
+      if (!course || course.status !== "Published") {
         return res
           .status(200)
           .json({ success: false, message: "Could not find the Course" })
@@ -63,7 +63,9 @@ exports.capturePayment = async (req, res) => {
       total_amount += course.price
     } catch (error) {
       console.error("Course lookup failed during payment capture")
-      return res.status(500).json({ success: false, message: "Could not validate course" })
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not validate course" })
     }
   }
 
@@ -85,7 +87,7 @@ exports.capturePayment = async (req, res) => {
   }
   // ──────────────────────────────────────────────────────────────
 
-   const options = {
+  const options = {
     amount: total_amount * 100,
     currency: "INR",
     receipt: Math.random(Date.now()).toString(),
@@ -173,7 +175,9 @@ exports.verifyPayment = async (req, res) => {
       _id: { $in: requestedCourses },
     }).select("_id studentsEnroled")
     if (matchedCourses.length !== requestedCourses.length) {
-      return res.status(400).json({ success: false, message: "Course not found" })
+      return res
+        .status(400)
+        .json({ success: false, message: "Course not found" })
     }
 
     if (

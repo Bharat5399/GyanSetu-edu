@@ -97,9 +97,7 @@ exports.resetPassword = async (req, res) => {
     }
     const encryptedPassword = await bcrypt.hash(password, 10)
     const tokenField =
-      userDetails.resetPasswordToken === token
-        ? "resetPasswordToken"
-        : "token"
+      userDetails.resetPasswordToken === token ? "resetPasswordToken" : "token"
     const updatedUser = await User.findOneAndUpdate(
       {
         _id: userDetails._id,

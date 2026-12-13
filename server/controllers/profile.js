@@ -55,7 +55,6 @@ exports.updateProfile = async (req, res) => {
     console.error("Profile update failed")
     return res.status(500).json({
       success: false,
-      error: error.message,
     })
   }
 }
@@ -70,6 +69,12 @@ exports.deleteAccount = async (req, res) => {
         message: "User not found",
       })
     }
+    if (user.accountType === "Instructor" && user.courses.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please delete your courses before deleting your account",
+      })
+    }
     // Delete Assosiated Profile with the User
     await Profile.findByIdAndDelete({
       _id: new mongoose.Types.ObjectId(user.additionalDetails),
@@ -81,13 +86,13 @@ exports.deleteAccount = async (req, res) => {
         { new: true }
       )
     }
+    await CourseProgress.deleteMany({ userId: id })
     // Now Delete User
     await User.findByIdAndDelete({ _id: id })
     res.status(200).json({
       success: true,
       message: "User deleted successfully",
     })
-    await CourseProgress.deleteMany({ userId: id })
   } catch (error) {
     console.error("Account deletion failed")
     res
@@ -110,7 +115,7 @@ exports.getAllUserDetails = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -143,7 +148,7 @@ exports.updateDisplayPicture = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -209,7 +214,7 @@ exports.getEnrolledCourses = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -255,7 +260,6 @@ exports.getAllUsers = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Could not fetch users",
-      error: error.message,
     })
   }
 }

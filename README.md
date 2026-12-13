@@ -448,15 +448,20 @@ All routes are prefixed with `/api/v1`. 🔒 = needs a JWT (cookie or `Authoriza
 - **Passwords** hashed with bcrypt; password hashes and reset tokens are never sent to the client (course APIs return only safe instructor fields).
 - **JWT auth** (24h) from an httpOnly cookie or a Bearer header, with role guards: `isStudent`, `isInstructor`, `isAdmin`, `isInstructorOrAdmin`.
 - **No self-registered admins**: signup only accepts `Student` or `Instructor`.
-- **OTP privacy**: the code is only emailed, never returned by the API; OTPs expire after 5 minutes.
+- **OTP privacy**: the code is only emailed, never returned by the API; OTPs expire after 5 minutes and are deleted once used.
+- **No account enumeration on login**: a wrong email and a wrong password return the same error.
+- **Cookies**: the JWT cookie is `httpOnly`, and `secure` in production.
 - **One-time reset links**: reset tokens expire after an hour and are cleared once used; the link domain comes from `FRONTEND_URL`.
 - **Ownership checks**: instructors can edit or delete only their own courses, sections and lessons, and `editCourse` accepts only an allow-list of fields.
 - **Paid content protection**: full course content (video URLs) is served only to enrolled students and the course owner.
+- **Only published courses can be bought**; drafts are rejected at checkout.
 - **Payment integrity**: Razorpay signatures are checked with a timing-safe HMAC compare, and the order is fetched from Razorpay to confirm the user, the course list, `paid` status and the full amount before enrolling.
 - **Atomic enrollment**: course, user, progress and order writes happen in one MongoDB transaction.
 - **Rate limiting** on login, signup, OTP, password reset, payments and contact.
 - **Input validation**: email/text/ObjectId checks, `express.json` body limit of 1 MB, upload limit of 100 MB with image/video type checks, and HTML-escaped contact form emails.
 - **CORS** restricted to the production frontend and `localhost:3000`.
+- **Error hygiene**: internal error messages are logged on the server, not sent to the client.
+- **Clean deletes**: deleting a course or account removes the related sections, lessons, progress and category links.
 - **Secrets** only in environment variables; `.env` files are git-ignored.
 
 ## Deployment
@@ -488,7 +493,7 @@ What I have added or changed since then:
 - **Free course enrollment** that skips Razorpay when the total is ₹0
 - **`Order` model** for sales and revenue tracking, a fixed "most selling" sort and shared dashboard UI components (stat cards, charts)
 - **Email provider switch** from SMTP to the **Brevo** HTTP API so mail works on Render
-- **Security hardening**: role checks on signup, ownership checks on course/section/lesson edits, payment order verification, private OTPs, one-time reset tokens, no password hashes in API responses, enrolled-only course content, edit-field allow-list, atomic enrollment transactions, rate limiting, input validation, upload limits and escaped contact emails
+- **Security hardening**: role checks on signup, ownership checks on course/section/lesson edits, payment order verification, private OTPs, one-time reset tokens, generic login errors, cascading deletes, no password hashes in API responses, enrolled-only course content, edit-field allow-list, atomic enrollment transactions, rate limiting, input validation, upload limits and escaped contact emails
 - **Production fixes**: Cloudinary dynamic-folder uploads, CORS for the production domain, `FRONTEND_URL` for reset links, `REACT_APP_` env naming for Razorpay
 - **Mobile fixes**: working hamburger menu, responsive thumbnails and review slider
 

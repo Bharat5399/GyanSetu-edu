@@ -7,7 +7,13 @@ const TONES = {
   neutral: "text-richblack-200",
 }
 
-export default function StatCard({ title, value, sub, tone = "neutral", icon }) {
+export default function StatCard({
+  title,
+  value,
+  sub,
+  tone = "neutral",
+  icon,
+}) {
   return (
     <GlassCard>
       <div className="flex items-start justify-between gap-3">

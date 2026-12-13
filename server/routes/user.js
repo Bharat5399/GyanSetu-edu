@@ -24,18 +24,10 @@ const rateLimit = require("../middleware/rateLimit")
 // ********************************************************************************************************
 
 // Route for user login
-router.post(
-  "/login",
-  rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }),
-  login
-)
+router.post("/login", rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), login)
 
 // Route for user signup
-router.post(
-  "/signup",
-  rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }),
-  signup
-)
+router.post("/signup", rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), signup)
 
 // Route for sending OTP to the user's email
 router.post(

@@ -23,7 +23,7 @@ exports.createCategory = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: true,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -38,7 +38,7 @@ exports.showAllCategories = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -55,7 +55,6 @@ exports.categoryPageDetails = async (req, res) => {
         populate: "ratingAndReviews",
       })
       .exec()
-
 
     if (!selectedCategory) {
       return res
@@ -121,7 +120,6 @@ exports.categoryPageDetails = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
-      error: error.message,
     })
   }
 }

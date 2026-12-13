@@ -6,7 +6,11 @@ const otpGenerator = require("otp-generator")
 const mailSender = require("../utils/mailSender")
 const { passwordUpdated } = require("../mail/templates/passwordUpdate")
 const Profile = require("../models/Profile")
-const { isValidEmail, isValidPassword, isValidText } = require("../utils/validation")
+const {
+  isValidEmail,
+  isValidPassword,
+  isValidText,
+} = require("../utils/validation")
 require("dotenv").config()
 
 // Signup Controller for Registering USers
@@ -99,6 +103,7 @@ exports.signup = async (req, res) => {
       image: "",
     })
     user.password = undefined
+    await OTP.deleteMany({ email })
 
     return res.status(200).json({
       success: true,
@@ -142,7 +147,7 @@ exports.login = async (req, res) => {
       // Return 401 Unauthorized status code with error message
       return res.status(401).json({
         success: false,
-        message: `User is not Registered with Us Please SignUp to Continue`,
+        message: "Email or password is incorrect",
       })
     }
 
@@ -163,6 +168,7 @@ exports.login = async (req, res) => {
       const options = {
         expires: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
         httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
       }
       res.cookie("token", token, options).status(200).json({
         success: true,
@@ -173,7 +179,7 @@ exports.login = async (req, res) => {
     } else {
       return res.status(401).json({
         success: false,
-        message: `Password is incorrect`,
+        message: "Email or password is incorrect",
       })
     }
   } catch (error) {
@@ -227,7 +233,9 @@ exports.sendotp = async (req, res) => {
     })
   } catch (error) {
     console.error("OTP delivery failed")
-    return res.status(500).json({ success: false, message: "Could not send OTP" })
+    return res
+      .status(500)
+      .json({ success: false, message: "Could not send OTP" })
   }
 }
 
@@ -284,11 +292,8 @@ exports.changePassword = async (req, res) => {
       )
       // Notification delivered.
     } catch (error) {
-      console.error("Password change notification failed")
-      return res.status(500).json({
-        success: false,
-        message: "Error occurred while sending email",
-      })
+      // password is already changed, so don't fail the request
+      console.error("Password change notification failed:", error.message)
     }
 
     // Return success response

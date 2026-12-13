@@ -8,6 +8,7 @@ const {
   isFileType,
 } = require("../utils/imageUploader")
 const CourseProgress = require("../models/CourseProgress")
+const RatingAndReview = require("../models/RatingandReview")
 const { convertSecondsToDuration } = require("../utils/secToDuration")
 
 // Only send safe instructor fields to the client (no password or tokens)
@@ -45,13 +46,14 @@ exports.createCourse = async (req, res) => {
     const tag = JSON.parse(_tag)
     const instructions = JSON.parse(_instructions)
 
-
     // Check if any of the required fields are missing
     if (
       !courseName ||
       !courseDescription ||
       !whatYouWillLearn ||
-      !price ||
+      price === undefined ||
+      price === "" ||
+      !(Number(price) >= 0) ||
       !tag.length ||
       !thumbnail ||
       !category ||
@@ -138,7 +140,6 @@ exports.createCourse = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to create course",
-      error: error.message,
     })
   }
 }
@@ -217,7 +218,6 @@ exports.editCourse = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Internal server error",
-      error: error.message,
     })
   }
 }
@@ -247,62 +247,10 @@ exports.getAllCourses = async (req, res) => {
     return res.status(404).json({
       success: false,
       message: `Can't Fetch Course Data`,
-      error: error.message,
     })
   }
 }
 // Get One Single Course Details
-// exports.getCourseDetails = async (req, res) => {
-//   try {
-//     const { courseId } = req.body
-//     const courseDetails = await Course.findOne({
-//       _id: courseId,
-//     })
-//       .populate({
-//         path: "instructor",
-//         populate: {
-//           path: "additionalDetails",
-//         },
-//       })
-//       .populate("category")
-//       .populate("ratingAndReviews")
-//       .populate({
-//         path: "courseContent",
-//         populate: {
-//           path: "subSection",
-//         },
-//       })
-//       .exec()
-//     // console.log(
-//     //   "###################################### course details : ",
-//     //   courseDetails,
-//     //   courseId
-//     // );
-//     if (!courseDetails || !courseDetails.length) {
-//       return res.status(400).json({
-//         success: false,
-//         message: `Could not find course with id: ${courseId}`,
-//       })
-//     }
-
-//     if (courseDetails.status === "Draft") {
-//       return res.status(403).json({
-//         success: false,
-//         message: `Accessing a draft course is forbidden`,
-//       })
-//     }
-
-//     return res.status(200).json({
-//       success: true,
-//       data: courseDetails,
-//     })
-//   } catch (error) {
-//     return res.status(500).json({
-//       success: false,
-//       message: error.message,
-//     })
-//   }
-// }
 exports.getCourseDetails = async (req, res) => {
   try {
     const { courseId } = req.body
@@ -328,12 +276,12 @@ exports.getCourseDetails = async (req, res) => {
       })
     }
 
-    // if (courseDetails.status === "Draft") {
-    //   return res.status(403).json({
-    //     success: false,
-    //     message: `Accessing a draft course is forbidden`,
-    //   });
-    // }
+    if (courseDetails.status === "Draft") {
+      return res.status(403).json({
+        success: false,
+        message: "This course is not published yet",
+      })
+    }
 
     let totalDurationInSeconds = 0
     courseDetails.courseContent.forEach((content) => {
@@ -355,7 +303,7 @@ exports.getCourseDetails = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -382,7 +330,6 @@ exports.getFullCourseDetails = async (req, res) => {
       userId: userId,
     })
 
-
     if (!courseDetails) {
       return res.status(400).json({
         success: false,
@@ -407,13 +354,6 @@ exports.getFullCourseDetails = async (req, res) => {
       })
     }
 
-    // if (courseDetails.status === "Draft") {
-    //   return res.status(403).json({
-    //     success: false,
-    //     message: `Accessing a draft course is forbidden`,
-    //   });
-    // }
-
     let totalDurationInSeconds = 0
     courseDetails.courseContent.forEach((content) => {
       content.subSection.forEach((subSection) => {
@@ -437,7 +377,7 @@ exports.getFullCourseDetails = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Something went wrong. Please try again.",
     })
   }
 }
@@ -463,7 +403,6 @@ exports.getInstructorCourses = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to retrieve instructor courses",
-      error: error.message,
     })
   }
 }
@@ -513,6 +452,15 @@ exports.deleteCourse = async (req, res) => {
       await Section.findByIdAndDelete(sectionId)
     }
 
+    await CourseProgress.deleteMany({ courseID: courseId })
+    await RatingAndReview.deleteMany({ course: courseId })
+    await Category.findByIdAndUpdate(course.category, {
+      $pull: { courses: courseId },
+    })
+    await User.findByIdAndUpdate(course.instructor, {
+      $pull: { courses: courseId },
+    })
+
     // Delete the course
     await Course.findByIdAndDelete(courseId)
 
@@ -525,7 +473,6 @@ exports.deleteCourse = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Server error",
-      error: error.message,
     })
   }
 }
